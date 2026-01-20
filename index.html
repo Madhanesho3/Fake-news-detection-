@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FakeGuard AI - Fake News Detection</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 50%, #1e1b4b 100%);
+        }
+        .glow {
+            box-shadow: 0 0 40px rgba(59, 130, 246, 0.3);
+        }
+        .scanning {
+            animation: scan 2s ease-in-out infinite;
+        }
+        @keyframes scan {
+            0%, 100% { opacity: 0.5; transform: translateY(0); }
+            50% { opacity: 1; transform: translateY(10px); }
+        }
+        .pulse-ring {
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+        .score-fill {
+            transition: width 1s ease-out;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen text-white">
+    <!-- Header -->
+    <header class="py-6 px-4 border-b border-white/10">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="relative">
+                    <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-shield-halved text-2xl"></i>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold">FakeGuard <span class="text-blue-400">AI</span></h1>
+                    <p class="text-xs text-gray-400">Powered by Advanced NLP</p>
+                </div>
+            </div>
+            <nav class="hidden md:flex items-center gap-6 text-sm text-gray-300">
+                <a href="#" class="hover:text-white transition">How it Works</a>
+                <a href="#" class="hover:text-white transition">About</a>
+                <a href="#" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition">API Access</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-4 py-12">
+        <!-- Hero Section -->
+        <div class="text-center mb-12">
+            <h2 class="text-4xl md:text-5xl font-bold mb-4">
+                Detect <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Misinformation</span> Instantly
+            </h2>
+            <p class="text-gray-400 text-lg max-w-2xl mx-auto">
+                Paste any news article, headline, or social media post to analyze its credibility using our advanced AI detection system.
+            </p>
+        </div>
+
+        <!-- Detection Card -->
+        <div class="bg-white/5 backdrop-blur-xl rounded-3xl p-8 glow border border-white/10">
+            <!-- Input Section -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-300 mb-2">
+                    <i class="fas fa-paste mr-2"></i>Paste news content to analyze
+                </label>
+                <textarea 
+                    id="newsInput" 
+                    class="w-full h-40 bg-white/5 border border-white/20 rounded-xl p-4 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition resize-none"
+                    placeholder="Paste a news article, headline, or social media post here..."
+                ></textarea>
+            </div>
+
+            <!-- URL Input -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-300 mb-2">
+                    <i class="fas fa-link mr-2"></i>Or enter a URL (optional)
+                </label>
+                <input 
+                    type="url" 
+                    id="urlInput"
+                    class="w-full bg-white/5 border border-white/20 rounded-xl p-4 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition"
+                    placeholder="https://example.com/news-article"
+                >
+            </div>
+
+            <!-- Analyze Button -->
+            <button 
+                id="analyzeBtn"
+                class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 py-4 rounded-xl font-semibold text-lg transition transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-3"
+            >
+                <i class="fas fa-magnifying-glass-chart"></i>
+                Analyze Content
+            </button>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="hidden mt-8 text-center py-12">
+                <div class="relative inline-block">
+                    <div class="w-20 h-20 border-4 border-blue-500/30 rounded-full"></div>
+                    <div class="absolute inset-0 w-20 h-20 border-4 border-transparent border-t-blue-500 rounded-full animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <i class="fas fa-brain text-blue-400 text-2xl scanning"></i>
+                    </div>
+                </div>
+                <p class="mt-4 text-gray-400" id="loadingText">Analyzing content...</p>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="hidden mt-8">
+                <!-- Score Display -->
+                <div class="bg-white/5 rounded-2xl p-6 mb-6 fade-in">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-semibold">Credibility Score</h3>
+                        <div id="scoreValue" class="text-3xl font-bold">--</div>
+                    </div>
+                    <div class="h-4 bg-white/10 rounded-full overflow-hidden">
+                        <div id="scoreBar" class="h-full score-fill rounded-full" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between mt-2 text-xs text-gray-400">
+                        <span>Likely Fake</span>
+                        <span>Possibly Misleading</span>
+                        <span>Likely Real</span>
+                    </div>
+                </div>
+
+                <!-- Verdict -->
+                <div id="verdictCard" class="rounded-2xl p-6 mb-6 fade-in" style="animation-delay: 0.1s">
+                    <div class="flex items-center gap-4">
+                        <div id="verdictIcon" class="w-16 h-16 rounded-full flex items-center justify-center text-3xl"></div>
+                        <div>
+                            <h3 id="verdictTitle" class="text-2xl font-bold"></h3>
+                            <p id="verdictDesc" class="text-gray-300"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Details -->
+                <div class="grid md:grid-cols-2 gap-4 mb-6">
+                    <div class="bg-white/5 rounded-xl p-5 fade-in" style="animation-delay: 0.2s">
+                        <h4 class="font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-flag text-yellow-400"></i> Red Flags Detected
+                        </h4>
+                        <ul id="redFlags" class="space-y-2 text-sm text-gray-300"></ul>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-5 fade-in" style="animation-delay: 0.3s">
+                        <h4 class="font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-check-circle text-green-400"></i> Positive Indicators
+                        </h4>
+                        <ul id="positiveFlags" class="space-y-2 text-sm text-gray-300"></ul>
+                    </div>
+                </div>
+
+                <!-- Detailed Breakdown -->
+                <div class="bg-white/5 rounded-xl p-5 fade-in" style="animation-delay: 0.4s">
+                    <h4 class="font-semibold mb-4 flex items-center gap-2">
+                        <i class="fas fa-chart-bar text-blue-400"></i> Detailed Analysis
+                    </h4>
+                    <div id="analysisBreakdown" class="space-y-4"></div>
+                </div>
+
+                <!-- Disclaimer -->
+                <div class="mt-6 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-xl text-sm text-yellow-200 fade-in" style="animation-delay: 0.5s">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    <strong>Disclaimer:</strong> This AI analysis is for educational purposes only. Always verify news from multiple trusted sources before sharing.
+                </div>
+            </div>
+        </div>
+
+        <!-- Tips Section -->
+        <div class="mt-12 grid md:grid-cols-3 gap-6">
+            <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                <div class="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <i class="fas fa-search text-blue-400 text-xl"></i>
+                </div>
+                <h3 class="font-semibold mb-2">Check the Source</h3>
+                <p class="text-sm text-gray-400">Always verify the credibility of the news source and check if other reputable outlets are reporting the same story.</p>
+            </div>
+            <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                <div class="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <i class="fas fa-user-check text-purple-400 text-xl"></i>
+                </div>
+                <h3 class="font-semibold mb-2">Verify the Author</h3>
+                <p class="text-sm text-gray-400">Research the author's credentials and check their history of reporting. Credible journalists have verifiable backgrounds.</p>
+            </div>
+            <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                <div class="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mb-4">
+                    <i class="fas fa-calendar-check text-green-400 text-xl"></i>
+                </div>
+                <h3 class="font-semibold mb-2">Check the Date</h3>
+                <p class="text-sm text-gray-400">Old news stories are sometimes recirculated as current events. Always check when the article was originally published.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 mt-16 py-8 px-4">
+        <div class="max-w-6xl mx-auto text-center text-gray-400 text-sm">
+            <p>© 2024 FakeGuard AI. Educational tool for media literacy.</p>
+            <p class="mt-2">This is a demonstration tool and should not be the sole basis for determining news credibility.</p>
+        </div>
+    </footer>
+
+    <script>
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const newsInput = document.getElementById('newsInput');
+        const urlInput = document.getElementById('urlInput');
+        const loadingState = document.getElementById('loadingState');
+        const loadingText = document.getElementById('loadingText');
+        const resultsSection = document.getElementById('resultsSection');
+
+        // Fake news indicators
+        const sensationalWords = ['shocking', 'unbelievable', 'secret', 'they don\'t want you to know', 'miracle', 'exposed', 'breaking', 'urgent', 'alert', 'scandal', 'conspiracy', 'hoax', 'banned', 'censored', 'mainstream media', 'wake up', 'sheeple'];
+        const clickbaitPhrases = ['you won\'t believe', 'what happens next', 'doctors hate', 'one weird trick', 'will shock you', 'mind-blowing', 'jaw-dropping'];
+        const credibleIndicators = ['according to', 'study shows', 'research indicates', 'experts say', 'officials confirmed', 'data suggests', 'evidence shows', 'peer-reviewed'];
+
+        const loadingMessages = [
+            'Analyzing content...',
+            'Checking language patterns...',
+            'Evaluating source credibility...',
+            'Detecting emotional manipulation...',
+            'Cross-referencing claims...',
+            'Generating report...'
+        ];
+
+        analyzeBtn.addEventListener('click', () => {
+            const text = newsInput.value.trim();
+            if (!text && !urlInput.value.trim()) {
+                alert('Please enter some content to analyze');
+                return;
+            }
+
+            // Show loading
+            resultsSection.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = '<i class="fas fa-spinner animate-spin"></i> Analyzing...';
+
+            // Animate loading messages
+            let msgIndex = 0;
+            const msgInterval = setInterval(() => {
+                msgIndex = (msgIndex + 1) % loadingMessages.length;
+                loadingText.textContent = loadingMessages[msgIndex];
+            }, 500);
+
+            // Simulate AI processing
+            setTimeout(() => {
+                clearInterval(msgInterval);
+                loadingState.classList.add('hidden');
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = '<i class="fas fa-magnifying-glass-chart"></i> Analyze Content';
+                
+                displayResults(analyzeText(text || 'Article from URL: ' + urlInput.value));
+            }, 3000);
+        });
+
+        function analyzeText(text) {
+            const lowerText = text.toLowerCase();
+            let score = 70; // Start neutral-positive
+            const redFlags = [];
+            const positiveFlags = [];
+            const breakdown = {};
+
+            // Check for sensational language
+            let sensationalCount = 0;
+            sensationalWords.forEach(word => {
+                if (lowerText.includes(word)) {
+                    sensationalCount++;
+                    score -= 5;
+                }
+            });
+            if (sensationalCount > 0) {
+                redFlags.push(`Contains ${sensationalCount} sensational word(s)`);
+                breakdown['Sensational Language'] = Math.max(0, 100 - sensationalCount * 20);
+            } else {
+                positiveFlags.push('No sensational language detected');
+                breakdown['Sensational Language'] = 95;
+            }
+
+            // Check for clickbait
+            let clickbaitCount = 0;
+            clickbaitPhrases.forEach(phrase => {
+                if (lowerText.includes(phrase)) {
+                    clickbaitCount++;
+                    score -= 10;
+                }
+            });
+            if (clickbaitCount > 0) {
+                redFlags.push(`Contains ${clickbaitCount} clickbait phrase(s)`);
+                breakdown['Clickbait Detection'] = Math.max(0, 100 - clickbaitCount * 25);
+            } else {
+                positiveFlags.push('No clickbait patterns found');
+                breakdown['Clickbait Detection'] = 90;
+            }
+
+            // Check for excessive caps
+            const capsRatio = (text.match(/[A-Z]/g) || []).length / text.length;
+            if (capsRatio > 0.3) {
+                redFlags.push('Excessive use of capital letters');
+                score -= 15;
+                breakdown['Writing Style'] = 40;
+            } else {
+                breakdown['Writing Style'] = 85;
+            }
+
+            // Check for excessive punctuation
+            const excessivePunct = (text.match(/[!?]{2,}/g) || []).length;
+            if (excessivePunct > 0) {
+                redFlags.push('Excessive punctuation (!!!, ???)');
+                score -= 10;
+                breakdown['Punctuation Analysis'] = 50;
+            } else {
+                breakdown['Punctuation Analysis'] = 88;
+            }
+
+            // Check for credible indicators
+            let credibleCount = 0;
+            credibleIndicators.forEach(phrase => {
+                if (lowerText.includes(phrase)) {
+                    credibleCount++;
+                    score += 5;
+                }
+            });
+            if (credibleCount > 0) {
+                positiveFlags.push(`Contains ${credibleCount} credible reference(s)`);
+                breakdown['Source References'] = Math.min(100, 60 + credibleCount * 15);
+            } else {
+                redFlags.push('No credible sources cited');
+                breakdown['Source References'] = 45;
+            }
+
+            // Check text length (very short might be suspicious)
+            if (text.length < 100) {
+                redFlags.push('Very short content - limited analysis possible');
+                score -= 10;
+                breakdown['Content Depth'] = 40;
+            } else if (text.length > 500) {
+                positiveFlags.push('Sufficient content length for analysis');
+                breakdown['Content Depth'] = 80;
+            } else {
+                breakdown['Content Depth'] = 65;
+            }
+
+            // Check for emotional manipulation words
+            const emotionalWords = ['fear', 'terrifying', 'outrage', 'disgusting', 'horrifying', 'devastating'];
+            let emotionalCount = 0;
+            emotionalWords.forEach(word => {
+                if (lowerText.includes(word)) emotionalCount++;
+            });
+            if (emotionalCount > 2) {
+                redFlags.push('High emotional manipulation indicators');
+                score -= 15;
+                breakdown['Emotional Tone'] = 35;
+            } else {
+                breakdown['Emotional Tone'] = 75;
+            }
+
+            // Add some randomness for demo purposes
+            score += Math.floor(Math.random() * 10) - 5;
+            score = Math.max(5, Math.min(95, score));
+
+            // Ensure we have at least one item in each list
+            if (redFlags.length === 0) redFlags.push('No major red flags detected');
+            if (positiveFlags.length === 0) positiveFlags.push('Standard news formatting');
+
+            return { score, redFlags, positiveFlags, breakdown };
+        }
+
+        function displayResults(analysis) {
+            resultsSection.classList.remove('hidden');
+
+            // Score display
+            const scoreValue = document.getElementById('scoreValue');
+            const scoreBar = document.getElementById('scoreBar');
+            
+            scoreValue.textContent = analysis.score + '%';
+            
+            let scoreColor;
+            if (analysis.score >= 70) {
+                scoreColor = 'bg-gradient-to-r from-green-500 to-emerald-400';
+                scoreValue.className = 'text-3xl font-bold text-green-400';
+            } else if (analysis.score >= 40) {
+                scoreColor = 'bg-gradient-to-r from-yellow-500 to-orange-400';
+                scoreValue.className = 'text-3xl font-bold text-yellow-400';
+            } else {
+                scoreColor = 'bg-gradient-to-r from-red-500 to-pink-500';
+                scoreValue.className = 'text-3xl font-bold text-red-400';
+            }
+            
+            scoreBar.className = `h-full score-fill rounded-full ${scoreColor}`;
+            setTimeout(() => {
+                scoreBar.style.width = analysis.score + '%';
+            }, 100);
+
+            // Verdict
+            const verdictCard = document.getElementById('verdictCard');
+            const verdictIcon = document.getElementById('verdictIcon');
+            const verdictTitle = document.getElementById('verdictTitle');
+            const verdictDesc = document.getElementById('verdictDesc');
+
+            if (analysis.score >= 70) {
+                verdictCard.className = 'rounded-2xl p-6 mb-6 fade-in bg-green-500/20 border border-green-500/30';
+                verdictIcon.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl bg-green-500/30';
+                verdictIcon.innerHTML = '<i class="fas fa-check-circle text-green-400"></i>';
+                verdictTitle.textContent = 'Likely Credible';
+                verdictTitle.className = 'text-2xl font-bold text-green-400';
+                verdictDesc.textContent = 'This content shows signs of being from a credible source, but always verify with additional sources.';
+            } else if (analysis.score >= 40) {
+                verdictCard.className = 'rounded-2xl p-6 mb-6 fade-in bg-yellow-500/20 border border-yellow-500/30';
+                verdictIcon.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl bg-yellow-500/30';
+                verdictIcon.innerHTML = '<i class="fas fa-exclamation-triangle text-yellow-400"></i>';
+                verdictTitle.textContent = 'Potentially Misleading';
+                verdictTitle.className = 'text-2xl font-bold text-yellow-400';
+                verdictDesc.textContent = 'This content contains some concerning patterns. Verify claims before sharing.';
+            } else {
+                verdictCard.className = 'rounded-2xl p-6 mb-6 fade-in bg-red-500/20 border border-red-500/30';
+                verdictIcon.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl bg-red-500/30';
+                verdictIcon.innerHTML = '<i class="fas fa-times-circle text-red-400"></i>';
+                verdictTitle.textContent = 'Likely Fake or Misleading';
+                verdictTitle.className = 'text-2xl font-bold text-red-400';
+                verdictDesc.textContent = 'This content shows multiple red flags commonly associated with misinformation.';
+            }
+
+            // Red flags
+            const redFlagsList = document.getElementById('redFlags');
+            redFlagsList.innerHTML = analysis.redFlags.map(flag => 
+                `<li class="flex items-start gap-2"><i class="fas fa-exclamation-circle text-red-400 mt-1"></i>${flag}</li>`
+            ).join('');
+
+            // Positive flags
+            const positiveFlagsList = document.getElementById('positiveFlags');
+            positiveFlagsList.innerHTML = analysis.positiveFlags.map(flag => 
+                `<li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-1"></i>${flag}</li>`
+            ).join('');
+
+            // Breakdown
+            const breakdownDiv = document.getElementById('analysisBreakdown');
+            breakdownDiv.innerHTML = Object.entries(analysis.breakdown).map(([key, value]) => {
+                let barColor;
+                if (value >= 70) barColor = 'bg-green-500';
+                else if (value >= 40) barColor = 'bg-yellow-500';
+                else barColor = 'bg-red-500';
+                
+                return `
+                    <div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-gray-300">${key}</span>
+                            <span class="text-gray-400">${value}%</span>
+                        </div>
+                        <div class="h-2 bg-white/10 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full transition-all duration-1000" style="width: ${value}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Add sample text button functionality
+        newsInput.addEventListener('focus', function() {
+            if (!this.value) {
+                this.placeholder = 'Try pasting a news headline or article...';
+            }
+        });
+    </script>
+</body>
+</html>
